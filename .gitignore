@@ -1,0 +1,15 @@
+node_modules/
+.env
+*.log
+npm-debug.log*
+
+# SQLite geçici çalışma dosyaları
+data/*.sqlite-shm
+data/*.sqlite-wal
+data/*.sqlite-journal
+
+# İşletim sistemi ve editör dosyaları
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

@@ -1,0 +1,16 @@
+{
+  "name": "carrentgo",
+  "version": "1.0.0",
+  "description": "Basit araç kiralama web projesi",
+  "main": "src/server.js",
+  "scripts": {
+    "start": "node src/server.js",
+    "check": "node --check src/config/config.js && node --check src/db/database.js && node --check src/helpers/validation.js && node --check src/helpers/session.js && node --check src/routes/authRoutes.js && node --check src/routes/carRoutes.js && node --check src/routes/reservationRoutes.js && node --check src/routes/messageRoutes.js && node --check src/routes/adminRoutes.js && node --check src/server.js && node --check public/js/ortak.js && node --check public/js/anasayfa.js && node --check public/js/filo.js && node --check public/js/arac-detay.js && node --check public/js/rezervasyon.js && node --check public/js/iletisim.js && node --check public/js/giris.js && node --check public/js/yonetim.js && node --check tests/smoke.js",
+    "test": "node tests/smoke.js",
+    "verify": "npm run check && npm test"
+  },
+  "dependencies": {
+    "express": "^5.3.0",
+    "sql.js": "^1.12.0"
+  }
+}
