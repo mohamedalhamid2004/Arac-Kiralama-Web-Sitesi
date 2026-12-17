@@ -53,11 +53,7 @@ function altBilgiOlustur() {
   if (!alan) return;
 
   alan.className = 'site-footer mt-5';
-  alan.innerHTML =
-    '<div class="container text-center">' +
-      '<p class="mb-1">CarRentGo araç kiralama projesi</p>' +
-      '<small>HTML, CSS, JavaScript, Node.js ve SQLite ile hazırlanmıştır.</small>' +
-    '</div>';
+  alan.innerHTML = '';
 }
 
 function kullaniciBilgisiGoster() {
