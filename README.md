@@ -54,8 +54,6 @@ arac-kiralama/
 │   │   ├── messageRoutes.js
 │   │   └── reservationRoutes.js
 │   └── server.js
-├── tests/
-│   └── smoke.js
 ├── package.json
 └── README.md
 ~~~
@@ -78,16 +76,6 @@ Yönetici paneli için:
 - Şifre: Admin1234!
 
 Bu bilgiler src/config/config.js içinden değiştirilebilir.
-
-## Kontrol komutları
-
-~~~bash
-npm run check
-npm test
-npm run verify
-~~~
-
-Smoke testi; araç listesini, kullanıcı kaydını, rezervasyon oluşturma/çakışma/iptal işlemlerini ve yönetici araç CRUD işlemlerini kontrol eder.
 
 ## API özeti
 
