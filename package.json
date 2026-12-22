@@ -2,9 +2,9 @@
   "name": "carrentgo",
   "version": "1.0.0",
   "description": "Basit araç kiralama web projesi",
-  "main": "src/server.js",
+  "main": "server.js",
   "scripts": {
-    "start": "node src/server.js"
+    "start": "node server.js"
   },
   "dependencies": {
     "express": "^5.3.0",

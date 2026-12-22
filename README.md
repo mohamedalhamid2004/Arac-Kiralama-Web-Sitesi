@@ -39,21 +39,7 @@ arac-kiralama/
 │   ├── iletisim.html
 │   ├── giris.html
 │   └── yonetim.html
-├── src/
-│   ├── config/
-│   │   └── config.js
-│   ├── db/
-│   │   └── database.js
-│   ├── helpers/
-│   │   ├── session.js
-│   │   └── validation.js
-│   ├── routes/
-│   │   ├── adminRoutes.js
-│   │   ├── authRoutes.js
-│   │   ├── carRoutes.js
-│   │   ├── messageRoutes.js
-│   │   └── reservationRoutes.js
-│   └── server.js
+├── server.js
 ├── package.json
 └── README.md
 ~~~
@@ -75,7 +61,7 @@ Yönetici paneli için:
 - E-posta: admin@carrentgo.com
 - Şifre: Admin1234!
 
-Bu bilgiler src/config/config.js içinden değiştirilebilir.
+Bu bilgiler server.js dosyasındaki AYARLAR bölümü içinden değiştirilebilir.
 
 ## API özeti
 
