@@ -1,54 +1,77 @@
-document.addEventListener('DOMContentLoaded', function () {
-  el('giris-sekmesi').addEventListener('click', function () { formDegistir(false); });
-  el('kayit-sekmesi').addEventListener('click', function () { formDegistir(true); });
-  el('giris-form').addEventListener('submit', girisYap);
-  el('kayit-form').addEventListener('submit', kayitOl);
+const girisForm = document.getElementById("giris-form");
+const kayitForm = document.getElementById("kayit-form");
+const girisSekmesi = document.getElementById("giris-sekmesi");
+const kayitSekmesi = document.getElementById("kayit-sekmesi");
 
-  if (new URLSearchParams(window.location.search).get('tab') === 'register') {
-    formDegistir(true);
-  }
+// ---------------- SEKMELER
+
+function girisFormunuAc() {
+  girisForm.classList.remove("d-none");
+  kayitForm.classList.add("d-none");
+  girisSekmesi.className = "btn btn-dark flex-grow-1";
+  kayitSekmesi.className = "btn btn-outline-dark flex-grow-1";
+}
+
+function kayitFormunuAc() {
+  girisForm.classList.add("d-none");
+  kayitForm.classList.remove("d-none");
+  girisSekmesi.className = "btn btn-outline-dark flex-grow-1";
+  kayitSekmesi.className = "btn btn-dark flex-grow-1";
+}
+
+girisSekmesi.addEventListener("click", girisFormunuAc);
+kayitSekmesi.addEventListener("click", kayitFormunuAc);
+
+// Adres giris.html?tab=register ise kayıt formu açılır
+if (new URLSearchParams(window.location.search).get("tab") === "register") {
+  kayitFormunuAc();
+}
+
+// ---------------- GİRİŞ YAP
+
+girisForm.addEventListener("submit", function (event) {
+  event.preventDefault();
+
+  const bilgiler = {
+    email: document.getElementById("giris-email").value,
+    password: document.getElementById("giris-sifre").value
+  };
+
+  apiGonder("/api/auth/login", "POST", bilgiler).then(function (sonuc) {
+    if (!sonuc.tamam) {
+      mesajYaz("auth-mesaj", sonuc.veri.error, true);
+      return;
+    }
+
+    mesajYaz("auth-mesaj", "Giriş başarılı.", false);
+    if (sonuc.veri.user.role === "admin") {
+      window.location.href = "/yonetim.html";
+    } else {
+      window.location.href = "/anasayfa.html";
+    }
+  });
 });
 
-function formDegistir(kayitAcik) {
-  if (kayitAcik) {
-    el('giris-form').classList.add('d-none');
-    el('kayit-form').classList.remove('d-none');
-    el('giris-sekmesi').className = 'btn btn-outline-dark flex-grow-1';
-    el('kayit-sekmesi').className = 'btn btn-dark flex-grow-1';
-  } else {
-    el('giris-form').classList.remove('d-none');
-    el('kayit-form').classList.add('d-none');
-    el('giris-sekmesi').className = 'btn btn-dark flex-grow-1';
-    el('kayit-sekmesi').className = 'btn btn-outline-dark flex-grow-1';
-  }
-}
+// ---------------- KAYIT OL
 
-function authSonucuIsle(sonuc, basariMesaji) {
-  mesajYaz('auth-mesaj', sonuc.veri.error || basariMesaji, !sonuc.tamam);
-  if (!sonuc.tamam) return;
-  const hedef = sonuc.veri.user && sonuc.veri.user.role === 'admin' ? '/yonetim.html' : '/anasayfa.html';
-  window.location.href = hedef;
-}
-
-function girisYap(event) {
+kayitForm.addEventListener("submit", function (event) {
   event.preventDefault();
-  apiGonder('/api/auth/login', 'POST', {
-    email: degerAl('giris-email'),
-    password: degerAl('giris-sifre')
-  }).then(function (sonuc) {
-    authSonucuIsle(sonuc, 'Giriş başarılı.');
-  });
-}
 
-function kayitOl(event) {
-  event.preventDefault();
-  apiGonder('/api/auth/register', 'POST', {
-    full_name: degerAl('kayit-ad'),
-    email: degerAl('kayit-email'),
-    phone: degerAl('kayit-telefon'),
-    password: degerAl('kayit-sifre'),
-    password_confirm: degerAl('kayit-sifre-tekrar')
-  }).then(function (sonuc) {
-    authSonucuIsle(sonuc, 'Kayıt başarılı.');
+  const bilgiler = {
+    full_name: document.getElementById("kayit-ad").value,
+    email: document.getElementById("kayit-email").value,
+    phone: document.getElementById("kayit-telefon").value,
+    password: document.getElementById("kayit-sifre").value,
+    password_confirm: document.getElementById("kayit-sifre-tekrar").value
+  };
+
+  apiGonder("/api/auth/register", "POST", bilgiler).then(function (sonuc) {
+    if (!sonuc.tamam) {
+      mesajYaz("auth-mesaj", sonuc.veri.error, true);
+      return;
+    }
+
+    mesajYaz("auth-mesaj", "Kayıt başarılı.", false);
+    window.location.href = "/anasayfa.html";
   });
-}
+});

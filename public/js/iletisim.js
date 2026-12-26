@@ -1,17 +1,21 @@
-document.addEventListener('DOMContentLoaded', function () {
-  el('iletisim-form').addEventListener('submit', function (event) {
-    event.preventDefault();
+// Form gönderildiğinde mesajı sunucuya yollar
+document.getElementById("iletisim-form").addEventListener("submit", function (event) {
+  event.preventDefault(); // sayfanın yenilenmesini engeller
 
-    const bilgiler = {
-      full_name: degerAl('iletisim-ad'),
-      email: degerAl('iletisim-email'),
-      subject: degerAl('iletisim-konu'),
-      message: degerAl('iletisim-mesaj-alani')
-    };
+  const bilgiler = {
+    full_name: document.getElementById("iletisim-ad").value,
+    email: document.getElementById("iletisim-email").value,
+    subject: document.getElementById("iletisim-konu").value,
+    message: document.getElementById("iletisim-mesaj-alani").value
+  };
 
-    apiGonder('/api/messages', 'POST', bilgiler).then(function (sonuc) {
-      mesajYaz('iletisim-mesaj', sonuc.veri.error || sonuc.veri.message, !sonuc.tamam);
-      if (sonuc.tamam) el('iletisim-form').reset();
-    });
+  apiGonder("/api/messages", "POST", bilgiler).then(function (sonuc) {
+    if (!sonuc.tamam) {
+      mesajYaz("iletisim-mesaj", sonuc.veri.error, true);
+      return;
+    }
+
+    mesajYaz("iletisim-mesaj", sonuc.veri.message, false);
+    document.getElementById("iletisim-form").reset();
   });
 });

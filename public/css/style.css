@@ -1,11 +1,15 @@
+/* Sayfanın genel görünümü */
 body {
   background: #f8fafc;
   color: #1e293b;
   font-family: Arial, sans-serif;
 }
 
-a { color: inherit; }
+a {
+  color: inherit;
+}
 
+/* Koyu renkli alanlar */
 .site-navbar,
 .site-footer,
 .page-banner,
@@ -16,6 +20,7 @@ a { color: inherit; }
   color: #ffffff;
 }
 
+/* Menüdeki yazıların rengi */
 .site-navbar .navbar-brand,
 .site-navbar .navbar-brand:hover,
 .site-navbar .nav-link,
@@ -23,6 +28,7 @@ a { color: inherit; }
   color: #ffffff;
 }
 
+/* Fareyle üzerine gelinen ve açık olan sayfanın linki turuncu olur */
 .site-navbar .nav-link:hover,
 .site-navbar .nav-link.active,
 .admin-menu button:hover,
@@ -36,15 +42,21 @@ a { color: inherit; }
   border-color: rgba(255, 255, 255, 0.25);
 }
 
-.nav-center { gap: 28px; }
+/* Menüdeki linklerin arasındaki boşluk */
+.nav-center {
+  gap: 28px;
+}
 
 .nav-center .nav-link {
   padding-left: 0;
   padding-right: 0;
 }
 
-.site-footer { padding: 32px 0; }
+.site-footer {
+  padding: 32px 0;
+}
 
+/* Turuncu buton */
 .btn-accent {
   background: #f59e0b;
   border-color: #f59e0b;
@@ -60,24 +72,30 @@ a { color: inherit; }
 
 /* Ana sayfa ve kartlar */
 .hero {
-  min-height: 85vh;
+  min-height: 85vh; /* ekran yüksekliğinin %85'i */
   padding: 60px 0;
   display: flex;
-  align-items: center;
+  align-items: center; /* yazıyı dikeyde ortalar */
   color: #ffffff;
   background-image: linear-gradient(rgba(15, 23, 42, 0.7), rgba(15, 23, 42, 0.5)), url('/images/hero-bmw.jpg');
   background-size: cover;
   background-position: center;
 }
 
-.hero h1 { font-size: 48px; }
-.hero-content { max-width: 560px; }
+.hero h1 {
+  font-size: 48px;
+}
+
+.hero-content {
+  max-width: 560px;
+}
 
 .section-title {
   margin-bottom: 32px;
   text-align: center;
 }
 
+/* ::after ile başlığın altına turuncu çizgi eklenir */
 .section-title::after {
   content: "";
   display: block;
@@ -93,6 +111,7 @@ a { color: inherit; }
   transition: 0.2s;
 }
 
+/* Fareyle üzerine gelince kart hafif yukarı kalkar */
 .car-card:hover {
   transform: translateY(-3px);
   box-shadow: 0 10px 20px rgba(15, 23, 42, 0.12);
@@ -101,7 +120,7 @@ a { color: inherit; }
 .car-card img {
   width: 100%;
   height: 190px;
-  object-fit: cover;
+  object-fit: cover; /* resim bozulmadan alanı doldurur */
 }
 
 .detail-image,
@@ -111,8 +130,14 @@ a { color: inherit; }
   border-radius: 12px;
 }
 
-.detail-image { max-height: 400px; }
-.about-image { height: 100%; min-height: 280px; }
+.detail-image {
+  max-height: 400px;
+}
+
+.about-image {
+  height: 100%;
+  min-height: 280px;
+}
 
 .price {
   color: #0f172a;
@@ -133,8 +158,15 @@ a { color: inherit; }
   margin-bottom: 16px;
 }
 
-.notice.success { color: #166534; background: #dcfce7; }
-.notice.error { color: #991b1b; background: #fee2e2; }
+.notice.success {
+  color: #166534;
+  background: #dcfce7;
+}
+
+.notice.error {
+  color: #991b1b;
+  background: #fee2e2;
+}
 
 .auth-box,
 .admin-box {
@@ -149,8 +181,13 @@ a { color: inherit; }
   border-radius: 8px;
 }
 
-.payment-summary { border: 1px solid #f59e0b; }
-.stat-card { border-top: 3px solid #f59e0b; }
+.payment-summary {
+  border: 1px solid #f59e0b;
+}
+
+.stat-card {
+  border-top: 3px solid #f59e0b;
+}
 
 .rental-note {
   line-height: 1.7;
@@ -162,16 +199,30 @@ a { color: inherit; }
   background: #fef3c7;
 }
 
+/* Tablonun çift satırları farklı renk olur */
 .rental-table tbody tr:nth-of-type(even),
 .rental-table tbody tr:nth-of-type(even) td {
   background: #fff7ed;
 }
 
-.bookmark-link:link { color: #d97706; }
-.bookmark-link:visited { color: #92400e; }
-.bookmark-link:hover { color: #0f172a; }
-.bookmark-link:active { color: #f59e0b; }
+/* Linkin dört durumu: link, visited, hover, active */
+.bookmark-link:link {
+  color: #d97706;
+}
 
+.bookmark-link:visited {
+  color: #92400e;
+}
+
+.bookmark-link:hover {
+  color: #0f172a;
+}
+
+.bookmark-link:active {
+  color: #f59e0b;
+}
+
+/* Flexbox: maddeler alt alta dizilir */
 .feature-list {
   display: flex;
   flex-direction: column;
@@ -179,7 +230,7 @@ a { color: inherit; }
 }
 
 .feature-list li {
-  flex-grow: 1;
+  flex-grow: 1; /* boş alanı doldurur */
   background: #f8fafc;
   border-left: 3px solid #f59e0b;
   padding: 10px 14px;
@@ -193,7 +244,9 @@ a { color: inherit; }
   padding: 12px 16px;
 }
 
-.admin-table th { white-space: nowrap; }
+.admin-table th {
+  white-space: nowrap;
+}
 
 .admin-table td,
 .admin-table th {
@@ -208,13 +261,31 @@ a { color: inherit; }
   border-radius: 4px;
 }
 
+/* Responsive tasarım: tablet */
 @media (max-width: 991px) {
-  .nav-center { gap: 8px; margin-top: 12px; }
+  .nav-center {
+    gap: 8px;
+    margin-top: 12px;
+  }
 }
 
+/* Responsive tasarım: telefon */
 @media (max-width: 768px) {
-  .hero { padding: 48px 0; text-align: center; }
-  .hero h1 { font-size: 32px; }
-  .hero-content { margin: 0 auto; }
-  .admin-menu button { width: 100%; text-align: left; }
+  .hero {
+    padding: 48px 0;
+    text-align: center;
+  }
+
+  .hero h1 {
+    font-size: 32px;
+  }
+
+  .hero-content {
+    margin: 0 auto;
+  }
+
+  .admin-menu button {
+    width: 100%;
+    text-align: left;
+  }
 }

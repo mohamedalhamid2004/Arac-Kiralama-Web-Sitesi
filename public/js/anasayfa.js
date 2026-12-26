@@ -1,20 +1,18 @@
-document.addEventListener('DOMContentLoaded', function () {
-  const alan = el('one-cikan-araclar');
+// Ana sayfada ilk 3 aracı gösterir
+apiIstek("/api/cars").then(function (sonuc) {
+  const alan = document.getElementById("one-cikan-araclar");
 
-  apiIstek('/api/cars').then(function (sonuc) {
-    if (!sonuc.tamam) {
-      alan.innerHTML = '<p class="text-danger">Araçlar yüklenemedi.</p>';
-      return;
-    }
+  if (!sonuc.tamam) {
+    alan.innerHTML = `<p class="text-danger">Araçlar yüklenemedi.</p>`;
+    return;
+  }
 
-    let html = '';
-    const araclar = sonuc.veri;
-    const limit = araclar.length < 3 ? araclar.length : 3;
+  const araclar = Arac.listeOlustur(sonuc.veri);
+  let html = "";
 
-    for (let i = 0; i < limit; i++) {
-      html += aracKartiOlustur(araclar[i], 'h3', araclar[i].category, 'Detay');
-    }
+  for (let i = 0; i < araclar.length && i < 3; i++) {
+    html += araclar[i].kartOlustur("h3", araclar[i].kategori, "Detay");
+  }
 
-    alan.innerHTML = html;
-  });
+  alan.innerHTML = html;
 });

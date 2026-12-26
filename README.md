@@ -8,7 +8,7 @@ CarRentGo, basit bir araç kiralama web projesidir. Araç filosu görüntülenir
 - CSS3 ve Bootstrap
 - Tarayıcı JavaScript'i
 - Node.js ve Express
-- SQLite (sql.js)
+- SQLite (sqlite3 paketi)
 
 İleri kimlik doğrulama paketleri, dosya yükleme paketi ve rate limit kullanılmaz. Proje, bir öğrencinin kolayca takip edebileceği sade yapıda tutulmuştur.
 
@@ -16,8 +16,6 @@ CarRentGo, basit bir araç kiralama web projesidir. Araç filosu görüntülenir
 
 ~~~text
 arac-kiralama/
-├── data/
-│   └── carrentgo.sqlite
 ├── public/
 │   ├── css/
 │   │   └── style.css
@@ -40,6 +38,7 @@ arac-kiralama/
 │   ├── giris.html
 │   └── yonetim.html
 ├── server.js
+├── veritabani.sqlite
 ├── package.json
 └── README.md
 ~~~

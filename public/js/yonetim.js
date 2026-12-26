@@ -1,221 +1,224 @@
-let adminAraclar = [];
-let duzenlenenArac = null;
+let araclar = [];
+let duzenlenenArac = null; // null ise yeni araç ekleniyor demektir
 let fotografSilindi = false;
 
-document.addEventListener('DOMContentLoaded', function () {
-  el('admin-cikis').addEventListener('click', adminCikis);
-  el('yeni-arac').addEventListener('click', function () { aracFormuAc(null); });
-  el('form-kapat').addEventListener('click', aracFormuKapat);
-  el('fotograf-sil').addEventListener('click', function () {
-    fotografSilindi = true;
-    el('admin-gorsel').value = '';
-  });
-  el('arac-formu').addEventListener('submit', aracKaydet);
+const aracFormu = document.getElementById("arac-formu");
 
-  const menuButonlari = document.querySelectorAll('.admin-menu button');
-  for (let i = 0; i < menuButonlari.length; i++) {
-    menuButonlari[i].addEventListener('click', function () {
-      bolumGoster(menuButonlari[i].dataset.bolum);
-    });
+// ---------------- PANELİ AÇMA VE ÇIKIŞ
+
+// Giriş yapan kişi yönetici ise panel gösterilir
+apiIstek("/api/auth/me").then(function (sonuc) {
+  if (sonuc.veri.user && sonuc.veri.user.role === "admin") {
+    document.getElementById("admin-giris").classList.add("d-none");
+    document.getElementById("admin-panel").classList.remove("d-none");
+    araclariGetir();
   }
-
-  el('admin-arac-listesi').addEventListener('click', function (event) {
-    const tiklanan = event.target;
-    if (!tiklanan.dataset.id) return;
-
-    const id = Number(tiklanan.dataset.id);
-    if (tiklanan.classList.contains('duzenle-btn')) aracFormuAc(id);
-    if (tiklanan.classList.contains('sil-btn')) aracSil(id);
-  });
-
-  el('admin-rezervasyon-listesi').addEventListener('click', function (event) {
-    const tiklanan = event.target;
-    if (!tiklanan.dataset.id) return;
-
-    const id = tiklanan.dataset.id;
-    if (tiklanan.classList.contains('onay-btn')) durumDegistir(id, 'onaylandi');
-    if (tiklanan.classList.contains('admin-iptal-btn')) durumDegistir(id, 'iptal');
-    if (tiklanan.classList.contains('admin-sil-btn')) rezervasyonSil(id);
-  });
-
-  apiIstek('/api/auth/me').then(function (sonuc) {
-    if (sonuc.veri.user && sonuc.veri.user.role === 'admin') paneliAc();
-  });
 });
 
-function paneliAc() {
-  el('admin-giris').classList.add('d-none');
-  el('admin-panel').classList.remove('d-none');
-  araclariGetir();
-}
+document.getElementById("admin-cikis").addEventListener("click", cikisYap); // cikisYap ortak.js içinde
 
-function adminCikis() {
-  apiIstek('/api/auth/logout', { method: 'POST' }).then(function () {
-    window.location.href = '/anasayfa.html';
-  });
-}
+// ---------------- SEKMELER
 
-function bolumGoster(bolum) {
-  const sekmeler = document.querySelectorAll('#admin-panel section');
-  for (let i = 0; i < sekmeler.length; i++) {
-    sekmeler[i].classList.toggle('d-none', sekmeler[i].id !== bolum);
-  }
+document.getElementById("menu-araclar").addEventListener("click", function () {
+  document.getElementById("admin-araclar").classList.remove("d-none");
+  document.getElementById("admin-rezervasyonlar").classList.add("d-none");
+  document.getElementById("menu-araclar").classList.add("active");
+  document.getElementById("menu-rezervasyonlar").classList.remove("active");
+});
 
-  const butonlar = document.querySelectorAll('.admin-menu button');
-  for (let i = 0; i < butonlar.length; i++) {
-    butonlar[i].classList.toggle('active', butonlar[i].dataset.bolum === bolum);
-  }
+document.getElementById("menu-rezervasyonlar").addEventListener("click", function () {
+  document.getElementById("admin-araclar").classList.add("d-none");
+  document.getElementById("admin-rezervasyonlar").classList.remove("d-none");
+  document.getElementById("menu-araclar").classList.remove("active");
+  document.getElementById("menu-rezervasyonlar").classList.add("active");
+  rezervasyonlariGetir();
+});
 
-  if (bolum === 'admin-rezervasyonlar') rezervasyonlariGetir();
-}
+// ---------------- ARAÇLARI LİSTELEME
 
 function araclariGetir() {
-  apiIstek('/api/admin/cars').then(function (sonuc) {
+  apiIstek("/api/admin/cars").then(function (sonuc) {
     if (!sonuc.tamam) {
-      mesajYaz('admin-mesaj', sonuc.veri.error || 'Araçlar alınamadı.', true);
+      mesajYaz("admin-mesaj", sonuc.veri.error, true);
       return;
     }
-    adminAraclar = sonuc.veri;
-    aracTablosuGoster();
+
+    araclar = Arac.listeOlustur(sonuc.veri);
+    let html = "";
+
+    for (let i = 0; i < araclar.length; i++) {
+      const arac = araclar[i];
+
+      let fotograf = "Yok";
+      if (arac.resim) {
+        fotograf = `<img class="admin-image" src="${htmlTemizle(arac.resim)}" alt="Araç">`;
+      }
+
+      html += `
+        <tr>
+          <td>${fotograf}</td>
+          <td>${arac.tamAd()}</td>
+          <td>${arac.fiyatYaz()}</td>
+          <td>
+            <div class="d-flex flex-wrap gap-1">
+              <button class="btn btn-sm btn-outline-dark" type="button" onclick="aracDuzenle(${arac.id})">Düzenle</button>
+              <button class="btn btn-sm btn-outline-danger" type="button" onclick="aracSil(${arac.id})">Sil</button>
+            </div>
+          </td>
+        </tr>`;
+    }
+
+    if (html === "") {
+      html = `<tr><td colspan="4">Araç bulunamadı.</td></tr>`;
+    }
+    document.getElementById("admin-arac-listesi").innerHTML = html;
   });
 }
 
-function aracTablosuGoster() {
-  const alan = el('admin-arac-listesi');
-  let html = '';
+// ---------------- ARAÇ FORMU
 
-  for (let i = 0; i < adminAraclar.length; i++) {
-    const arac = adminAraclar[i];
-    const fotograf = arac.image_url
-      ? '<img class="admin-image" src="' + htmlTemizle(arac.image_url) + '" alt="Araç">'
-      : 'Yok';
-
-    html +=
-      '<tr>' +
-        '<td>' + fotograf + '</td>' +
-        '<td>' + htmlTemizle(arac.brand + ' ' + arac.model) + '</td>' +
-        '<td>' + fiyatYaz(arac.daily_price) + '</td>' +
-        '<td><div class="d-flex flex-wrap gap-1">' +
-          '<button class="btn btn-sm btn-outline-dark duzenle-btn" data-id="' + arac.id + '" type="button">Düzenle</button>' +
-          '<button class="btn btn-sm btn-outline-danger sil-btn" data-id="' + arac.id + '" type="button">Sil</button>' +
-        '</div></td>' +
-      '</tr>';
-  }
-
-  alan.innerHTML = html || '<tr><td colspan="4">Araç bulunamadı.</td></tr>';
-}
-
-function aracFormuAc(id) {
+// Boş form açar
+function yeniArac() {
   duzenlenenArac = null;
   fotografSilindi = false;
+  aracFormu.reset();
+  aracFormu.classList.remove("d-none");
+}
 
-  for (let i = 0; i < adminAraclar.length; i++) {
-    if (adminAraclar[i].id === id) duzenlenenArac = adminAraclar[i];
+// Formu seçilen aracın bilgileriyle açar
+function aracDuzenle(id) {
+  yeniArac();
+
+  for (let i = 0; i < araclar.length; i++) {
+    if (araclar[i].id === id) duzenlenenArac = araclar[i];
   }
 
-  const form = el('arac-formu');
-  form.classList.remove('d-none');
-  form.reset();
-
-  if (!duzenlenenArac) return;
-  el('admin-marka').value = duzenlenenArac.brand;
-  el('admin-model').value = duzenlenenArac.model;
-  el('admin-fiyat').value = duzenlenenArac.daily_price;
+  document.getElementById("admin-marka").value = duzenlenenArac.marka;
+  document.getElementById("admin-model").value = duzenlenenArac.model;
+  document.getElementById("admin-fiyat").value = duzenlenenArac.fiyat;
 }
 
-function aracFormuKapat() {
-  duzenlenenArac = null;
-  fotografSilindi = false;
-  el('arac-formu').classList.add('d-none');
+function formuKapat() {
+  aracFormu.classList.add("d-none");
 }
 
-function fotografOku(callback) {
-  const dosya = el('admin-gorsel').files[0];
+document.getElementById("yeni-arac").addEventListener("click", yeniArac);
+document.getElementById("form-kapat").addEventListener("click", formuKapat);
+document.getElementById("fotograf-sil").addEventListener("click", function () {
+  fotografSilindi = true;
+  document.getElementById("admin-gorsel").value = "";
+});
+
+// ---------------- ARAÇ EKLEME, GÜNCELLEME VE SİLME
+
+aracFormu.addEventListener("submit", function (event) {
+  event.preventDefault();
+
+  const bilgiler = {
+    brand: document.getElementById("admin-marka").value,
+    model: document.getElementById("admin-model").value,
+    daily_price: Number(document.getElementById("admin-fiyat").value)
+  };
+  if (fotografSilindi) bilgiler.remove_image = true;
+
+  const dosya = document.getElementById("admin-gorsel").files[0];
   if (!dosya) {
-    callback('');
+    aracKaydet(bilgiler);
     return;
   }
 
+  // Fotoğraf seçildiyse önce metne çevrilir, sonra kaydedilir
   const okuyucu = new FileReader();
-  okuyucu.onload = function () { callback(okuyucu.result); };
+  okuyucu.onload = function () {
+    bilgiler.image_url = okuyucu.result;
+    aracKaydet(bilgiler);
+  };
   okuyucu.readAsDataURL(dosya);
-}
+});
 
-function aracKaydet(event) {
-  event.preventDefault();
+function aracKaydet(bilgiler) {
+  let url = "/api/admin/cars";
+  let method = "POST"; // yeni araç ekleme
 
-  fotografOku(function (gorsel) {
-    const bilgiler = {
-      brand: degerAl('admin-marka'),
-      model: degerAl('admin-model'),
-      daily_price: Number(degerAl('admin-fiyat'))
-    };
+  if (duzenlenenArac) {
+    url = "/api/admin/cars/" + duzenlenenArac.id;
+    method = "PUT"; // var olan aracı güncelleme
+  }
 
-    if (gorsel) bilgiler.image_url = gorsel;
-    if (fotografSilindi) bilgiler.remove_image = true;
+  apiGonder(url, method, bilgiler).then(function (sonuc) {
+    if (!sonuc.tamam) {
+      mesajYaz("admin-mesaj", sonuc.veri.error, true);
+      return;
+    }
 
-    const url = duzenlenenArac ? '/api/admin/cars/' + duzenlenenArac.id : '/api/admin/cars';
-    const method = duzenlenenArac ? 'PUT' : 'POST';
-
-    apiGonder(url, method, bilgiler).then(function (sonuc) {
-      mesajYaz('admin-mesaj', sonuc.veri.error || 'Araç kaydedildi.', !sonuc.tamam);
-      if (sonuc.tamam) {
-        aracFormuKapat();
-        araclariGetir();
-      }
-    });
+    mesajYaz("admin-mesaj", "Araç kaydedildi.", false);
+    formuKapat();
+    araclariGetir();
   });
 }
 
 function aracSil(id) {
-  if (!window.confirm('Bu aracı silmek istiyor musunuz?')) return;
+  if (!confirm("Bu aracı silmek istiyor musunuz?")) return;
 
-  apiIstek('/api/admin/cars/' + id, { method: 'DELETE' }).then(function (sonuc) {
-    mesajYaz('admin-mesaj', sonuc.veri.error || sonuc.veri.message, !sonuc.tamam);
-    if (sonuc.tamam) araclariGetir();
-  });
-}
-
-function rezervasyonlariGetir() {
-  const alan = el('admin-rezervasyon-listesi');
-
-  apiIstek('/api/admin/reservations').then(function (sonuc) {
+  apiIstek("/api/admin/cars/" + id, { method: "DELETE" }).then(function (sonuc) {
     if (!sonuc.tamam) {
-      alan.innerHTML = '<tr><td colspan="6">Rezervasyonlar alınamadı.</td></tr>';
+      mesajYaz("admin-mesaj", sonuc.veri.error, true);
       return;
     }
 
-    let html = '';
-    for (let i = 0; i < sonuc.veri.length; i++) {
-      const r = sonuc.veri[i];
-      const odemeMetni = (r.payment_method === 'kart' || r.payment_status === 'odendi')
-        ? 'Kart - Ödendi'
-        : 'Ofiste - Teslimatta';
+    mesajYaz("admin-mesaj", sonuc.veri.message, false);
+    araclariGetir();
+  });
+}
 
-      html +=
-        '<tr>' +
-          '<td>' + htmlTemizle(r.full_name) + '<br><small>' + htmlTemizle(r.email) + '</small></td>' +
-          '<td>' + htmlTemizle((r.brand || '') + ' ' + (r.model || '')) + '</td>' +
-          '<td>' + htmlTemizle(r.pickup_date + ' - ' + r.return_date) + '</td>' +
-          '<td>' + Number(r.total_price).toLocaleString('tr-TR') + ' TL<br><small>' + odemeMetni + '</small></td>' +
-          '<td>' + htmlTemizle(r.status) + '</td>' +
-          '<td><div class="d-flex flex-wrap gap-1">' +
-            '<button class="btn btn-sm btn-outline-success onay-btn" data-id="' + r.id + '" type="button">Onayla</button>' +
-            '<button class="btn btn-sm btn-outline-danger admin-iptal-btn" data-id="' + r.id + '" type="button">İptal</button>' +
-            '<button class="btn btn-sm btn-outline-dark admin-sil-btn" data-id="' + r.id + '" type="button">Sil</button>' +
-          '</div></td>' +
-        '</tr>';
+// ---------------- REZERVASYONLAR
+
+function rezervasyonlariGetir() {
+  apiIstek("/api/admin/reservations").then(function (sonuc) {
+    const alan = document.getElementById("admin-rezervasyon-listesi");
+    if (!sonuc.tamam) {
+      alan.innerHTML = `<tr><td colspan="6">Rezervasyonlar alınamadı.</td></tr>`;
+      return;
     }
 
-    alan.innerHTML = html || '<tr><td colspan="6">Rezervasyon bulunamadı.</td></tr>';
+    let html = "";
+    for (let i = 0; i < sonuc.veri.length; i++) {
+      const r = sonuc.veri[i];
+
+      let odemeMetni = "Ofiste - Teslimatta";
+      if (r.payment_method === "kart" || r.payment_status === "odendi") {
+        odemeMetni = "Kart - Ödendi";
+      }
+
+      html += `
+        <tr>
+          <td>${htmlTemizle(r.full_name)}<br><small>${htmlTemizle(r.email)}</small></td>
+          <td>${htmlTemizle((r.brand || "") + " " + (r.model || ""))}</td>
+          <td>${htmlTemizle(r.pickup_date + " - " + r.return_date)}</td>
+          <td>${Number(r.total_price).toLocaleString("tr-TR")} TL<br><small>${odemeMetni}</small></td>
+          <td>${htmlTemizle(r.status)}</td>
+          <td>
+            <div class="d-flex flex-wrap gap-1">
+              <button class="btn btn-sm btn-outline-success" type="button" onclick="durumDegistir(${r.id}, 'onaylandi')">Onayla</button>
+              <button class="btn btn-sm btn-outline-danger" type="button" onclick="durumDegistir(${r.id}, 'iptal')">İptal</button>
+              <button class="btn btn-sm btn-outline-dark" type="button" onclick="rezervasyonSil(${r.id})">Sil</button>
+            </div>
+          </td>
+        </tr>`;
+    }
+
+    if (html === "") {
+      html = `<tr><td colspan="6">Rezervasyon bulunamadı.</td></tr>`;
+    }
+    alan.innerHTML = html;
   });
 }
 
 function durumDegistir(id, durum) {
-  apiGonder('/api/admin/reservations/' + id + '/status', 'PATCH', { status: durum }).then(rezervasyonlariGetir);
+  apiGonder("/api/admin/reservations/" + id + "/status", "PATCH", { status: durum }).then(rezervasyonlariGetir);
 }
 
 function rezervasyonSil(id) {
-  if (!window.confirm('Bu rezervasyonu silmek istiyor musunuz?')) return;
-  apiIstek('/api/admin/reservations/' + id, { method: 'DELETE' }).then(rezervasyonlariGetir);
+  if (!confirm("Bu rezervasyonu silmek istiyor musunuz?")) return;
+  apiIstek("/api/admin/reservations/" + id, { method: "DELETE" }).then(rezervasyonlariGetir);
 }

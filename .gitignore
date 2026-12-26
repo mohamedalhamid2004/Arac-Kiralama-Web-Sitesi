@@ -4,9 +4,9 @@ node_modules/
 npm-debug.log*
 
 # SQLite geçici çalışma dosyaları
-data/*.sqlite-shm
-data/*.sqlite-wal
-data/*.sqlite-journal
+*.sqlite-shm
+*.sqlite-wal
+*.sqlite-journal
 
 # İşletim sistemi ve editör dosyaları
 .DS_Store

@@ -1,86 +1,56 @@
 let aracListesi = [];
+let arananEmail = ""; // rezervasyonları gösterilen e-posta
 
-document.addEventListener('DOMContentLoaded', function () {
-  const bugun = new Date().toISOString().split('T')[0];
-  el('alis-tarihi').min = bugun;
-  el('teslim-tarihi').min = bugun;
+// ---------------- SAYFA AÇILINCA
 
-  el('rezervasyon-form').addEventListener('submit', rezervasyonOlustur);
-  el('rezervasyon-getir').addEventListener('click', rezervasyonlariGetir);
-  el('arac').addEventListener('change', tutarHesapla);
-  el('alis-tarihi').addEventListener('change', tutarHesapla);
-  el('teslim-tarihi').addEventListener('change', tutarHesapla);
-  el('odeme-yontemi').addEventListener('change', odemeYontemiDegisti);
+// Geçmiş tarihlerin seçilmesini engeller
+const bugun = new Date().toISOString().split("T")[0];
+document.getElementById("alis-tarihi").min = bugun;
+document.getElementById("teslim-tarihi").min = bugun;
 
-  // Kart numarasını 4'lü gruplar halinde biçimlendir
-  el('kart-numarasi').addEventListener('input', function () {
-    const rakamlar = sadeceRakamAl(degerAl('kart-numarasi')).slice(0, 16);
-    let parcalar = '';
-    for (let i = 0; i < rakamlar.length; i++) {
-      if (i > 0 && i % 4 === 0) parcalar += ' ';
-      parcalar += rakamlar[i];
-    }
-    el('kart-numarasi').value = parcalar;
-  });
+// Araçları seçim kutusuna ekler
+apiIstek("/api/cars").then(function (sonuc) {
+  const secim = document.getElementById("arac");
 
-  el('kart-son-kullanma').addEventListener('input', function () {
-    const rakamlar = sadeceRakamAl(degerAl('kart-son-kullanma')).slice(0, 4);
-    el('kart-son-kullanma').value = rakamlar.length > 2
-      ? rakamlar.slice(0, 2) + '/' + rakamlar.slice(2)
-      : rakamlar;
-  });
-
-  el('rezervasyon-listesi').addEventListener('click', function (event) {
-    if (event.target.classList.contains('iptal-btn')) {
-      rezervasyonIptalEt(Number(event.target.dataset.id), event.target.dataset.email);
-    }
-  });
-
-  odemeYontemiDegisti();
-
-  apiIstek('/api/cars').then(aracSecenekleriniDoldur);
-  apiIstek('/api/auth/me').then(function (sonuc) {
-    kullaniciFormunuDoldur(sonuc.veri.user);
-  });
-});
-
-function aracSecenekleriniDoldur(sonuc) {
-  const secim = el('arac');
   if (!sonuc.tamam) {
-    secim.innerHTML = '<option>Araçlar yüklenemedi</option>';
+    secim.innerHTML = `<option>Araçlar yüklenemedi</option>`;
     return;
   }
 
-  aracListesi = sonuc.veri;
-  let html = '';
+  aracListesi = Arac.listeOlustur(sonuc.veri);
+  let html = "";
+
   for (let i = 0; i < aracListesi.length; i++) {
     const arac = aracListesi[i];
-    html +=
-      '<option value="' + arac.id + '">' +
-        htmlTemizle(arac.brand + ' ' + arac.model) + ' - ' + fiyatYaz(arac.daily_price) +
-      '</option>';
+    html += `<option value="${arac.id}">${arac.tamAd()} - ${arac.fiyatYaz()}</option>`;
   }
-
   secim.innerHTML = html;
 
-  const carId = Number(new URLSearchParams(window.location.search).get('car'));
-  if (carId) secim.value = String(carId);
-  tutarHesapla();
-}
+  // Detay sayfasından gelindiyse o araç seçili olur (örnek: rezervasyon.html?car=3)
+  const carId = Number(new URLSearchParams(window.location.search).get("car"));
+  if (carId) secim.value = carId;
 
-function kullaniciFormunuDoldur(kullanici) {
+  tutarHesapla();
+});
+
+// Giriş yapan kullanıcının bilgilerini forma yazar
+apiIstek("/api/auth/me").then(function (sonuc) {
+  const kullanici = sonuc.veri.user;
   if (!kullanici) return;
-  el('ad-soyad').value = kullanici.fullName;
-  el('email').value = kullanici.email;
-  el('telefon').value = kullanici.phone;
-  el('rezervasyon-email').value = kullanici.email;
-}
+
+  document.getElementById("ad-soyad").value = kullanici.fullName;
+  document.getElementById("email").value = kullanici.email;
+  document.getElementById("telefon").value = kullanici.phone;
+  document.getElementById("rezervasyon-email").value = kullanici.email;
+});
+
+// ---------------- TUTAR HESAPLAMA
 
 function tutarHesapla() {
-  const ozet = el('tutar-ozeti');
-  const aracId = Number(degerAl('arac'));
-  const alis = degerAl('alis-tarihi');
-  const teslim = degerAl('teslim-tarihi');
+  const ozet = document.getElementById("tutar-ozeti");
+  const aracId = Number(document.getElementById("arac").value);
+  const alis = document.getElementById("alis-tarihi").value;
+  const teslim = document.getElementById("teslim-tarihi").value;
 
   let seciliArac = null;
   for (let i = 0; i < aracListesi.length; i++) {
@@ -88,131 +58,179 @@ function tutarHesapla() {
   }
 
   if (!seciliArac || !alis || !teslim) {
-    ozet.textContent = 'Araç ve tarih seçtiğinizde toplam tutar burada görünür.';
+    ozet.innerHTML = "Araç ve tarih seçtiğinizde toplam tutar burada görünür.";
     return;
   }
 
-  const gun = Math.round((new Date(teslim) - new Date(alis)) / (1000 * 60 * 60 * 24));
+  // İki tarih arasındaki fark milisaniye gelir, güne çevrilir
+  const gun = (new Date(teslim) - new Date(alis)) / (1000 * 60 * 60 * 24);
   if (gun <= 0) {
-    ozet.textContent = 'Teslim tarihi, alış tarihinden sonra olmalıdır.';
+    ozet.innerHTML = "Teslim tarihi, alış tarihinden sonra olmalıdır.";
     return;
   }
 
-  const toplam = gun * Number(seciliArac.daily_price);
-  ozet.innerHTML =
-    '<strong>Toplam Tutar:</strong> ' + toplam.toLocaleString('tr-TR') + ' TL ' +
-    '(' + gun + ' gün × ' + fiyatYaz(seciliArac.daily_price) + ')';
+  const toplam = gun * seciliArac.fiyat;
+  ozet.innerHTML = `<strong>Toplam Tutar:</strong> ${toplam.toLocaleString("tr-TR")} TL (${gun} gün × ${seciliArac.fiyatYaz()})`;
 }
+
+document.getElementById("arac").addEventListener("change", tutarHesapla);
+document.getElementById("alis-tarihi").addEventListener("change", tutarHesapla);
+document.getElementById("teslim-tarihi").addEventListener("change", tutarHesapla);
+
+// ---------------- KART ALANLARI
 
 function sadeceRakamAl(metin) {
-  let sonuc = '';
+  let rakamlar = "";
   for (let i = 0; i < metin.length; i++) {
-    if (metin[i] >= '0' && metin[i] <= '9') sonuc += metin[i];
+    if (metin[i] >= "0" && metin[i] <= "9") rakamlar += metin[i];
   }
-  return sonuc;
+  return rakamlar;
 }
 
-function odemeYontemiDegisti() {
-  const kartSecili = degerAl('odeme-yontemi') === 'kart';
-  const kartAlanlari = el('kart-alanlari');
-  const buton = el('rezervasyon-gonder');
-  const kartInputlari = ['kart-sahibi', 'kart-numarasi', 'kart-son-kullanma', 'kart-cvv'];
+// Kart numarasını 4'lü gruplar halinde yazar
+document.getElementById("kart-numarasi").addEventListener("input", function () {
+  const kutu = document.getElementById("kart-numarasi");
+  const rakamlar = sadeceRakamAl(kutu.value).slice(0, 16);
+  let yazi = "";
 
-  for (let i = 0; i < kartInputlari.length; i++) {
-    el(kartInputlari[i]).required = kartSecili;
+  for (let i = 0; i < rakamlar.length; i++) {
+    if (i > 0 && i % 4 === 0) yazi += " ";
+    yazi += rakamlar[i];
   }
+  kutu.value = yazi;
+});
+
+// Son kullanma tarihine / işareti ekler (1228 -> 12/28)
+document.getElementById("kart-son-kullanma").addEventListener("input", function () {
+  const kutu = document.getElementById("kart-son-kullanma");
+  const rakamlar = sadeceRakamAl(kutu.value).slice(0, 4);
+
+  if (rakamlar.length > 2) {
+    kutu.value = rakamlar.slice(0, 2) + "/" + rakamlar.slice(2);
+  } else {
+    kutu.value = rakamlar;
+  }
+});
+
+// Ofiste ödeme seçilirse kart alanlarını gizler
+function odemeYontemiDegisti() {
+  const kartSecili = document.getElementById("odeme-yontemi").value === "kart";
+  const kartAlanlari = document.getElementById("kart-alanlari");
+  const buton = document.getElementById("rezervasyon-gonder");
+
+  // Gizli alanlar zorunlu kalırsa form gönderilemez
+  document.getElementById("kart-sahibi").required = kartSecili;
+  document.getElementById("kart-numarasi").required = kartSecili;
+  document.getElementById("kart-son-kullanma").required = kartSecili;
+  document.getElementById("kart-cvv").required = kartSecili;
 
   if (kartSecili) {
-    kartAlanlari.classList.remove('d-none');
-    buton.textContent = 'Ödemeyi Tamamla ve Rezervasyon Oluştur';
+    kartAlanlari.classList.remove("d-none");
+    buton.innerHTML = "Ödemeyi Tamamla ve Rezervasyon Oluştur";
   } else {
-    kartAlanlari.classList.add('d-none');
-    buton.textContent = 'Rezervasyon Oluştur';
+    kartAlanlari.classList.add("d-none");
+    buton.innerHTML = "Rezervasyon Oluştur";
   }
 }
 
-function rezervasyonOlustur(event) {
+document.getElementById("odeme-yontemi").addEventListener("change", odemeYontemiDegisti);
+odemeYontemiDegisti();
+
+// ---------------- REZERVASYON OLUŞTURMA
+
+document.getElementById("rezervasyon-form").addEventListener("submit", function (event) {
   event.preventDefault();
 
-  const odemeYontemi = degerAl('odeme-yontemi');
-  const kullaniciEmail = degerAl('email');
   const bilgiler = {
-    car_id: Number(degerAl('arac')),
-    full_name: degerAl('ad-soyad'),
-    email: kullaniciEmail,
-    phone: degerAl('telefon'),
-    pickup_location: degerAl('alis-yeri'),
-    return_location: degerAl('teslim-yeri'),
-    pickup_date: degerAl('alis-tarihi'),
-    return_date: degerAl('teslim-tarihi'),
-    payment_method: odemeYontemi
+    car_id: Number(document.getElementById("arac").value),
+    full_name: document.getElementById("ad-soyad").value,
+    email: document.getElementById("email").value,
+    phone: document.getElementById("telefon").value,
+    pickup_location: document.getElementById("alis-yeri").value,
+    return_location: document.getElementById("teslim-yeri").value,
+    pickup_date: document.getElementById("alis-tarihi").value,
+    return_date: document.getElementById("teslim-tarihi").value,
+    payment_method: document.getElementById("odeme-yontemi").value
   };
 
-  if (odemeYontemi === 'kart') {
-    bilgiler.card_holder = degerAl('kart-sahibi');
-    bilgiler.card_number = degerAl('kart-numarasi');
-    bilgiler.card_expiry = degerAl('kart-son-kullanma');
-    bilgiler.card_cvv = degerAl('kart-cvv');
+  if (bilgiler.payment_method === "kart") {
+    bilgiler.card_holder = document.getElementById("kart-sahibi").value;
+    bilgiler.card_number = document.getElementById("kart-numarasi").value;
+    bilgiler.card_expiry = document.getElementById("kart-son-kullanma").value;
+    bilgiler.card_cvv = document.getElementById("kart-cvv").value;
   }
 
-  apiGonder('/api/reservations', 'POST', bilgiler).then(function (sonuc) {
-    let mesaj = sonuc.veri.error;
-    if (sonuc.tamam) {
-      mesaj = odemeYontemi === 'kart'
-        ? 'Ödeme alındı ve rezervasyon oluşturuldu.'
-        : 'Rezervasyon oluşturuldu. Ödeme teslimatta alınacaktır.';
-    }
-
-    mesajYaz('rezervasyon-mesaj', mesaj, !sonuc.tamam);
-
-    if (sonuc.tamam) {
-      if (!degerAl('rezervasyon-email').trim()) {
-        el('rezervasyon-email').value = kullaniciEmail;
-      }
-      el('rezervasyon-form').reset();
-      odemeYontemiDegisti();
-      tutarHesapla();
-      rezervasyonlariGetir();
-    }
-  });
-}
-
-function rezervasyonlariGetir() {
-  const email = degerAl('rezervasyon-email').trim();
-  if (!email) {
-    mesajYaz('rezervasyon-mesaj', 'Rezervasyonları görmek için e-posta giriniz.', true);
-    return;
-  }
-
-  apiIstek('/api/reservations?email=' + encodeURIComponent(email)).then(function (sonuc) {
-    const alan = el('rezervasyon-listesi');
-    if (!sonuc.tamam || !sonuc.veri.length) {
-      alan.innerHTML = '<p class="text-muted">Rezervasyon bulunamadı.</p>';
+  apiGonder("/api/reservations", "POST", bilgiler).then(function (sonuc) {
+    if (!sonuc.tamam) {
+      mesajYaz("rezervasyon-mesaj", sonuc.veri.error, true);
       return;
     }
 
-    let html = '';
+    if (bilgiler.payment_method === "kart") {
+      mesajYaz("rezervasyon-mesaj", "Ödeme alındı ve rezervasyon oluşturuldu.", false);
+    } else {
+      mesajYaz("rezervasyon-mesaj", "Rezervasyon oluşturuldu. Ödeme teslimatta alınacaktır.", false);
+    }
+
+    // Sorgulama kutusu boşsa formdaki e-posta yazılır
+    const emailKutusu = document.getElementById("rezervasyon-email");
+    if (emailKutusu.value.trim() === "") emailKutusu.value = bilgiler.email;
+
+    document.getElementById("rezervasyon-form").reset();
+    odemeYontemiDegisti();
+    tutarHesapla();
+    rezervasyonlariGetir();
+  });
+});
+
+// ---------------- REZERVASYONLARI LİSTELEME VE İPTAL
+
+function rezervasyonlariGetir() {
+  const email = document.getElementById("rezervasyon-email").value.trim();
+  if (email === "") {
+    mesajYaz("rezervasyon-mesaj", "Rezervasyonları görmek için e-posta giriniz.", true);
+    return;
+  }
+
+  apiIstek("/api/reservations?email=" + encodeURIComponent(email)).then(function (sonuc) {
+    const alan = document.getElementById("rezervasyon-listesi");
+    if (!sonuc.tamam || sonuc.veri.length === 0) {
+      alan.innerHTML = `<p class="text-muted">Rezervasyon bulunamadı.</p>`;
+      return;
+    }
+
+    arananEmail = email;
+    let html = "";
+
     for (let i = 0; i < sonuc.veri.length; i++) {
       const r = sonuc.veri[i];
-      const odemeBilgisi = r.payment_status === 'odendi' ? 'Kart ile ödendi' : 'Teslimatta ödenecek';
 
-      html +=
-        '<div class="border rounded p-3 mb-2">' +
-          '<strong>' + htmlTemizle(r.brand + ' ' + r.model) + '</strong>' +
-          '<br>' + htmlTemizle(r.pickup_date + ' - ' + r.return_date) +
-          '<br>Toplam: ' + Number(r.total_price).toLocaleString('tr-TR') + ' TL (' + odemeBilgisi + ')' +
-          '<br>Durum: ' + htmlTemizle(r.status) +
-          '<button class="btn btn-sm btn-outline-danger float-end iptal-btn" data-id="' + r.id + '" data-email="' + htmlTemizle(email) + '" type="button">İptal</button>' +
-        '</div>';
+      let odemeBilgisi = "Teslimatta ödenecek";
+      if (r.payment_status === "odendi") odemeBilgisi = "Kart ile ödendi";
+
+      html += `
+        <div class="border rounded p-3 mb-2">
+          <strong>${htmlTemizle(r.brand + " " + r.model)}</strong><br>
+          ${htmlTemizle(r.pickup_date + " - " + r.return_date)}<br>
+          Toplam: ${Number(r.total_price).toLocaleString("tr-TR")} TL (${odemeBilgisi})<br>
+          Durum: ${htmlTemizle(r.status)}<button class="btn btn-sm btn-outline-danger float-end" type="button" onclick="rezervasyonIptalEt(${r.id})">İptal</button>
+        </div>`;
     }
 
     alan.innerHTML = html;
   });
 }
 
-function rezervasyonIptalEt(id, email) {
-  apiGonder('/api/reservations/' + id + '/cancel', 'POST', { email: email }).then(function (sonuc) {
-    mesajYaz('rezervasyon-mesaj', sonuc.veri.error || sonuc.veri.message, !sonuc.tamam);
-    if (sonuc.tamam) rezervasyonlariGetir();
+function rezervasyonIptalEt(id) {
+  apiGonder("/api/reservations/" + id + "/cancel", "POST", { email: arananEmail }).then(function (sonuc) {
+    if (!sonuc.tamam) {
+      mesajYaz("rezervasyon-mesaj", sonuc.veri.error, true);
+      return;
+    }
+
+    mesajYaz("rezervasyon-mesaj", sonuc.veri.message, false);
+    rezervasyonlariGetir();
   });
 }
+
+document.getElementById("rezervasyon-getir").addEventListener("click", rezervasyonlariGetir);
