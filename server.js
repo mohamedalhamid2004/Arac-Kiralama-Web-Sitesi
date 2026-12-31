@@ -245,7 +245,7 @@ app.post("/api/auth/register", (req, res) => {
   }
   if (temizle(req.body.password_confirm) !== sifre) return hata(res, 400, "Şifreler aynı olmalıdır.");
   if (email === ADMIN_EMAIL.toLowerCase()) return hata(res, 409, "Bu e-posta zaten kayıtlı.");
-
+  if (!telefonGecerliMi(telefon)) return hata(res, 400, "Geçerli bir telefon numarası giriniz.");
   const sqlInsert = `INSERT INTO users (full_name, email, phone, password_hash) VALUES (?, ?, ?, ?)`;
   const hash = sifreHashle(sifre, crypto.randomBytes(16).toString("hex"));
 
@@ -413,7 +413,7 @@ app.post("/api/reservations", (req, res) => {
   if (odeme === "kart" && !kartGecerliMi(req.body)) {
     return hata(res, 400, "Lütfen geçerli demo kart bilgilerini doldurunuz.");
   }
-
+  if (!telefonGecerliMi(telefon)) return hata(res, 400, "Geçerli bir telefon numarası giriniz.");
   const sqlSelect = `SELECT daily_price FROM cars WHERE id = ?`;
   db.all(sqlSelect, [req.body.car_id], (err, rows) => {
     if (err) return sqlHatasi(res, err, "Araç getirilemedi.");
@@ -471,17 +471,17 @@ app.get("/api/admin/reservations", adminGerekli, (req, res) => {
   });
 });
 
-// UPDATE: rezervasyonun durumunu değiştirir
+// UPDATE: rezervasyonun durumunu değiştirir (iptal dışında, araç o tarihlerde başkasındaysa değiştirmez)
 app.patch("/api/admin/reservations/:id/status", adminGerekli, (req, res) => {
   const durum = temizle(req.body.status);
-  if (!["beklemede", "onaylandi", "iptal"].includes(durum)) {
-    return hata(res, 400, "Geçersiz rezervasyon durumu.");
-  }
-
-  const sqlUpdate = `UPDATE reservations SET status = ? WHERE id = ?`;
-  db.run(sqlUpdate, [durum, req.params.id], function (err) {
+  if (!["beklemede", "onaylandi", "iptal"].includes(durum)) return hata(res, 400, "Geçersiz rezervasyon durumu.");
+  const sqlUpdate = `UPDATE reservations SET status = ? WHERE id = ? AND (? = 'iptal' OR NOT EXISTS (
+    SELECT id FROM reservations AS diger WHERE diger.id != reservations.id AND diger.car_id = reservations.car_id
+      AND diger.status != 'iptal' AND diger.pickup_date < reservations.return_date AND diger.return_date > reservations.pickup_date))`;
+  db.run(sqlUpdate, [durum, req.params.id, durum], function (err) {
     if (err) return sqlHatasi(res, err, "Rezervasyon güncellenemedi.");
-    if (this.changes === 0) return hata(res, 404, "Rezervasyon bulunamadı.");
+    if (this.changes === 0 && durum === "iptal") return hata(res, 404, "Rezervasyon bulunamadı.");
+    if (this.changes === 0) return hata(res, 409, "Onaylanamadı: araç bu tarihlerde dolu veya kayıt silinmiş.");
     console.log("Rezervasyon güncellendi");
     res.json({ message: "Rezervasyon güncellendi." });
   });
@@ -518,6 +518,20 @@ app.post("/api/messages", (req, res) => {
     res.status(201).json({ message: "Mesajınız gönderildi." });
   });
 });
+
+// ---------------- TELEFON KONTROLÜ
+
+// Kayıt ve rezervasyonda kullanılır: harf kabul etmez, 10-15 rakam ister
+// Boşluk, parantez, tire ve + işareti yazılabilir: +90 (555) 123 45 67
+function telefonGecerliMi(telefon) {
+  const izinliler = " ()-+";
+  let rakamlar = "";
+
+  for (let i = 0; i < telefon.length; i++) {
+    if (!izinliler.includes(telefon[i])) rakamlar += telefon[i];
+  }
+  return sadeceRakamMi(rakamlar) && rakamlar.length >= 10 && rakamlar.length <= 15;
+}
 
 // ---------------- SUNUCUYU BAŞLAT
 

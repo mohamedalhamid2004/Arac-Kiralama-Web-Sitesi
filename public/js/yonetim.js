@@ -215,7 +215,14 @@ function rezervasyonlariGetir() {
 }
 
 function durumDegistir(id, durum) {
-  apiGonder("/api/admin/reservations/" + id + "/status", "PATCH", { status: durum }).then(rezervasyonlariGetir);
+  apiGonder("/api/admin/reservations/" + id + "/status", "PATCH", { status: durum }).then(function (sonuc) {
+    if (sonuc.tamam) {
+      mesajYaz("rezervasyon-mesaj", sonuc.veri.message, false);
+    } else {
+      mesajYaz("rezervasyon-mesaj", sonuc.veri.error, true);
+    }
+    rezervasyonlariGetir();
+  });
 }
 
 function rezervasyonSil(id) {
